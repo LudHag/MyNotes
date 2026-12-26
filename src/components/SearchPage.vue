@@ -54,7 +54,7 @@ const MAX_PAGE = 20
 const form = ref<SearchFormState>({
   term: '',
   contentType: 'PODCASTEPISODE',
-  matchBy: 'MOST_TERMS',
+  matchBy: 'EXACT_PHRASE',
   sortBy: 'EXACTNESS',
   language: '',
   genre: '',

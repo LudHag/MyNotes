@@ -74,6 +74,15 @@ async function clearSearchCacheDb(): Promise<void> {
   })
 }
 
+describe('SearchPage defaults', () => {
+  it('selects exact phrase for match', () => {
+    const wrapper = mount(SearchPage, { props: { credentials } })
+    const matchSelect = wrapper.find<HTMLSelectElement>('select:has(option[value="EXACT_PHRASE"])')
+
+    expect(matchSelect.element.value).toBe('EXACT_PHRASE')
+  })
+})
+
 describe('SearchPage history', () => {
   beforeEach(async () => {
     localStorage.clear()
