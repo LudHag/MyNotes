@@ -33,6 +33,34 @@ export function localDateEndToEpochSeconds(dateStr: string): number {
   return Math.floor(ms / 1000)
 }
 
+export type PublishedRange = 'ALL_TIME' | 'LAST_HOUR' | 'LAST_DAY' | 'LAST_WEEK' | 'CUSTOM'
+
+const HOUR_SECONDS = 60 * 60
+
+const RELATIVE_RANGE_SECONDS = {
+  LAST_HOUR: HOUR_SECONDS,
+  LAST_DAY: 24 * HOUR_SECONDS,
+  LAST_WEEK: 7 * 24 * HOUR_SECONDS,
+}
+
+export function publishedBounds(
+  range: PublishedRange,
+  customFrom: string,
+  customTo: string,
+  nowMs: number,
+): { publishedAfter?: number; publishedBefore?: number } {
+  if (range === 'ALL_TIME') return {}
+
+  if (range === 'CUSTOM') {
+    return {
+      publishedAfter: customFrom ? localDateStartToEpochSeconds(customFrom) : undefined,
+      publishedBefore: customTo ? localDateEndToEpochSeconds(customTo) : undefined,
+    }
+  }
+
+  return { publishedAfter: Math.floor(nowMs / 1000) - RELATIVE_RANGE_SECONDS[range] }
+}
+
 export function filterEpisodes(
   episodes: PodcastEpisodeResult[],
   filters: ClientSearchFilters,

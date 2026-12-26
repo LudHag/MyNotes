@@ -5,8 +5,7 @@ import ResultCard from './ResultCard.vue'
 import {
   filterEpisodes,
   filterPodcastSeries,
-  localDateEndToEpochSeconds,
-  localDateStartToEpochSeconds,
+  publishedBounds,
 } from '../search/filters'
 import {
   buildCacheKey,
@@ -43,6 +42,7 @@ const form = ref<SearchFormState>({
   sortBy: 'EXACTNESS',
   language: '',
   genre: '',
+  publishedRange: 'ALL_TIME',
   publishedFrom: '',
   publishedTo: '',
   durationMinMinutes: '',
@@ -63,6 +63,8 @@ const totalCount = ref<number | null>(null)
 const pagesCount = ref<number | null>(null)
 const lastCacheKey = ref<string | null>(null)
 const seenVersion = ref(0)
+// Fixed per search, so paging keeps the same "last hour/day/week" window and can use the cache.
+const searchedAt = ref(Date.now())
 
 function parseDurationMinutes(value: string): number | undefined {
   const trimmed = value.trim()
@@ -81,12 +83,12 @@ function buildTaddyRequest(targetPage: number): TaddySearchRequest {
     page: targetPage,
     language: form.value.language.trim() || undefined,
     genre: form.value.genre.trim() || undefined,
-    publishedAfter: form.value.publishedFrom
-      ? localDateStartToEpochSeconds(form.value.publishedFrom)
-      : undefined,
-    publishedBefore: form.value.publishedTo
-      ? localDateEndToEpochSeconds(form.value.publishedTo)
-      : undefined,
+    ...publishedBounds(
+      form.value.publishedRange,
+      form.value.publishedFrom,
+      form.value.publishedTo,
+      searchedAt.value,
+    ),
     durationMin: parseDurationMinutes(form.value.durationMinMinutes),
     durationMax: parseDurationMinutes(form.value.durationMaxMinutes),
     isSafeMode: form.value.isSafeMode,
@@ -177,6 +179,7 @@ async function fetchPage(targetPage: number, options: { skipCache?: boolean } = 
 }
 
 function onSearch() {
+  searchedAt.value = Date.now()
   page.value = 1
   void fetchPage(1)
 }
@@ -184,6 +187,7 @@ function onSearch() {
 async function onRefresh() {
   if (!lastCacheKey.value) return
   await deleteCachedPagesForKey(lastCacheKey.value)
+  searchedAt.value = Date.now()
   void fetchPage(page.value, { skipCache: true })
 }
 

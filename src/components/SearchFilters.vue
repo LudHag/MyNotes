@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { PublishedRange } from '../search/filters'
 import { POPULARITY_RANKS, type PopularityRank, type SearchContentType, type SearchMatchBy, type SearchSortBy } from '../types'
 
 export interface SearchFormState {
@@ -8,6 +9,7 @@ export interface SearchFormState {
   sortBy: SearchSortBy
   language: string
   genre: string
+  publishedRange: PublishedRange
   publishedFrom: string
   publishedTo: string
   durationMinMinutes: string
@@ -16,6 +18,14 @@ export interface SearchFormState {
   hideSeenShows: boolean
   isSafeMode: boolean
 }
+
+const PUBLISHED_RANGE_OPTIONS: { value: PublishedRange; label: string }[] = [
+  { value: 'ALL_TIME', label: 'All time' },
+  { value: 'LAST_HOUR', label: 'Last hour' },
+  { value: 'LAST_DAY', label: 'Last day' },
+  { value: 'LAST_WEEK', label: 'Last week' },
+  { value: 'CUSTOM', label: 'Custom dates' },
+]
 
 const model = defineModel<SearchFormState>({ required: true })
 
@@ -86,7 +96,20 @@ const emit = defineEmits<{
     </div>
 
     <template v-if="model.contentType === 'PODCASTEPISODE'">
-      <div class="row">
+      <fieldset class="published-range">
+        <legend>Published</legend>
+        <label v-for="option in PUBLISHED_RANGE_OPTIONS" :key="option.value">
+          <input
+            v-model="model.publishedRange"
+            type="radio"
+            name="published-range"
+            :value="option.value"
+            :disabled="disabled"
+          />
+          {{ option.label }}
+        </label>
+      </fieldset>
+      <div v-if="model.publishedRange === 'CUSTOM'" class="row">
         <label>
           <span>Published from</span>
           <input v-model="model.publishedFrom" type="date" :disabled="disabled" />

@@ -5,6 +5,7 @@ import {
   localDateStartToEpochSeconds,
   meetsMinimumPopularity,
   popularityRankValue,
+  publishedBounds,
 } from './filters'
 import type { PodcastEpisodeResult } from '../types'
 
@@ -15,6 +16,33 @@ describe('date boundaries', () => {
     expect(end).toBeGreaterThan(start)
     expect(new Date(start * 1000).getDate()).toBe(3)
     expect(new Date(end * 1000).getDate()).toBe(5)
+  })
+})
+
+describe('publishedBounds', () => {
+  const nowMs = 1_000_000_000
+
+  it('ignores custom dates for all time', () => {
+    expect(publishedBounds('ALL_TIME', '2024-11-03', '2024-11-05', nowMs)).toEqual({})
+  })
+
+  it.each([
+    ['LAST_HOUR', 3_600],
+    ['LAST_DAY', 86_400],
+    ['LAST_WEEK', 604_800],
+  ] as const)('counts %s back from now', (range, seconds) => {
+    expect(publishedBounds(range, '2024-11-03', '2024-11-05', nowMs)).toEqual({
+      publishedAfter: 1_000_000 - seconds,
+    })
+  })
+
+  it('uses whichever custom dates are filled in', () => {
+    expect(publishedBounds('CUSTOM', '2024-11-03', '', nowMs)).toEqual({
+      publishedAfter: localDateStartToEpochSeconds('2024-11-03'),
+    })
+    expect(publishedBounds('CUSTOM', '', '2024-11-05', nowMs)).toEqual({
+      publishedBefore: localDateEndToEpochSeconds('2024-11-05'),
+    })
   })
 })
 
