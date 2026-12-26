@@ -12,6 +12,7 @@ Search matches titles, descriptions and other metadata. It does not search what 
 - **Filter by language**, English or Swedish.
 - **Filter by show popularity**, from Top 200 to Top 200,000.
 - **Hide shows you've seen** by marking them in the results.
+- **Block shows** to exclude them from searches. Shows on the built-in spam list (`SPAM_SHOW_NAMES` in `src/services/blockedShows.ts`) are blocked automatically.
 - **Turn on safe mode** to exclude explicit content.
 - **Browse results** with descriptions, links and, for episodes, an audio player.
 - **Repeat searches for free.** Results are cached, and Refresh fetches them again.
@@ -34,12 +35,12 @@ Open http://localhost:5173 and enter your Taddy user ID and API key. Use **Chang
 - **Taddy's free plan** allows 500 requests per month. Each new search or page uses one.
 - **Popularity applies to the show**, not the episode. It is filtered after results arrive, so a page can show fewer results than expected.
 - **Results are capped** at 20 pages of 25.
-- **Your data stays in one browser.** Clearing browser data removes your key, cache, search history and seen shows.
+- **Your data stays in one browser.** Clearing browser data removes your key, cache, search history, seen shows and blocked shows.
 - **The API key is stored unencrypted**, so don't host this app publicly with your key in it.
 
 ## Implementation
 
-A Vue 3 and TypeScript app built with Vite, with no backend. The browser calls Taddy directly. Credentials, seen shows and search history are kept in `localStorage`, and cached results in IndexedDB.
+A Vue 3 and TypeScript app built with Vite, with no backend. The browser calls Taddy directly. Credentials, seen shows, blocked shows and search history are kept in `localStorage`, and cached results in IndexedDB.
 
 ```bash
 npm test        # unit tests

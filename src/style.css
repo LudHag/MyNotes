@@ -187,6 +187,23 @@ button.ghost {
   padding: 0.35rem 0.5rem;
 }
 
+.blocked-shows {
+  margin-top: 1.25rem;
+}
+
+.blocked-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.blocked-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
 .filters fieldset.type-toggle {
   border: none;
   padding: 0;

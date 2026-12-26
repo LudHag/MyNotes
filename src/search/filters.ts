@@ -74,6 +74,10 @@ export function filterEpisodes(
     const series = episode.podcastSeries
     const showUuid = series?.uuid
 
+    if (showUuid && filters.blockedShowUuids?.has(showUuid)) {
+      continue
+    }
+
     if (filters.hideSeenShows && showUuid && seenShowUuids.has(showUuid)) {
       hiddenBySeen++
       continue
@@ -100,6 +104,10 @@ export function filterPodcastSeries(
   const items: PodcastSeriesResult[] = []
 
   for (const series of seriesList) {
+    if (filters.blockedShowUuids?.has(series.uuid)) {
+      continue
+    }
+
     if (filters.hideSeenShows && seenShowUuids.has(series.uuid)) {
       hiddenBySeen++
       continue

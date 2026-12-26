@@ -5,6 +5,7 @@ import { stripHtml } from '../utils/html'
 import { formatDuration, formatEpochSeconds } from '../utils/format'
 import { isSafeHttpUrl } from '../utils/url'
 import { isShowSeen, markShowSeen } from '../services/seenShows'
+import type { BlockedShow } from '../services/blockedShows'
 
 const props = defineProps<{
   episode?: PodcastEpisodeResult | null
@@ -13,6 +14,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   seenChanged: []
+  block: [show: BlockedShow]
 }>()
 
 const isEpisode = computed(() => Boolean(props.episode))
@@ -70,6 +72,11 @@ function onMarkSeen() {
   markShowSeen(showUuid.value)
   emit('seenChanged')
 }
+
+function onBlock() {
+  if (!showUuid.value) return
+  emit('block', { uuid: showUuid.value, name: showName.value ?? title.value })
+}
 </script>
 
 <template>
@@ -106,6 +113,9 @@ function onMarkSeen() {
         Mark show as seen
       </button>
       <span v-else-if="showUuid && seen" class="seen-badge">Show marked seen</span>
+      <button v-if="showUuid" type="button" class="ghost block-show" @click="onBlock">
+        Block show
+      </button>
     </div>
     <audio v-if="audioUrl" controls :src="audioUrl" preload="none" />
   </article>

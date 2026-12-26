@@ -63,6 +63,19 @@ describe('buildSearchQuery', () => {
     expect(q).not.toContain('filterForLanguages')
   })
 
+  it('excludes blocked shows in the search itself', () => {
+    const q = buildSearchQuery({
+      term: 'news',
+      contentType: 'PODCASTEPISODE',
+      matchBy: 'MOST_TERMS',
+      sortBy: 'EXACTNESS',
+      page: 1,
+      excludedShowUuids: ['a', 'b"c'],
+      isSafeMode: false,
+    })
+    expect(q).toContain('filterForNotInSeriesUuids:["a","b\\"c"]')
+  })
+
   it('escapes quotes in search terms', () => {
     const q = buildSearchQuery({
       term: 'say "hello"',

@@ -39,6 +39,7 @@ export interface TaddySearchRequest {
   publishedBefore?: number
   durationMin?: number
   durationMax?: number
+  excludedShowUuids?: string[]
   isSafeMode: boolean
 }
 
@@ -88,4 +89,5 @@ export interface TaddySearchResponse {
 export interface ClientSearchFilters {
   minPopularity?: PopularityRank
   hideSeenShows: boolean
+  blockedShowUuids?: Set<string>
 }

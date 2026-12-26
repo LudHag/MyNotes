@@ -127,3 +127,44 @@ describe('SearchPage history', () => {
     expect(wrapper.text()).toContain('nope')
   })
 })
+
+describe('SearchPage blocked shows', () => {
+  beforeEach(async () => {
+    localStorage.clear()
+    mockSearchTaddy.mockReset()
+    await clearSearchCacheDb()
+  })
+
+  it('removes a blocked show and excludes it from the next search', async () => {
+    const wrapper = await mountAndSearch()
+
+    await wrapper.find('.block-show').trigger('click')
+    expect(wrapper.text()).not.toContain('Saved episode title')
+
+    await submitSearch(wrapper, 'again')
+    expect(mockSearchTaddy.mock.lastCall?.[1]?.excludedShowUuids).toEqual(['show-1'])
+
+    await wrapper.find('.blocked-list button').trigger('click')
+    expect(wrapper.text()).toContain('Saved episode title')
+  })
+
+  it('blocks shows on the spam list without being asked', async () => {
+    mockSearchTaddy.mockResolvedValue({
+      ...sampleResponse,
+      podcastEpisodes: [
+        {
+          uuid: 'ep-spam',
+          name: 'Spam episode',
+          podcastSeries: { uuid: 'spam-1', name: 'Captured in Words: Fantasy and Sci-Fi Lore' },
+        },
+      ],
+    })
+    const wrapper = mount(SearchPage, { props: { credentials } })
+
+    await submitSearch(wrapper, 'lore')
+    expect(wrapper.text()).not.toContain('Spam episode')
+
+    await submitSearch(wrapper, 'more lore')
+    expect(mockSearchTaddy.mock.lastCall?.[1]?.excludedShowUuids).toEqual(['spam-1'])
+  })
+})

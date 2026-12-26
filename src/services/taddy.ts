@@ -33,6 +33,12 @@ function optionalStringArg(name: string, value: string | undefined): string {
   return `${name}:"${escapeGraphqlString(trimmed)}" `
 }
 
+function optionalStringListArg(name: string, values: string[] | undefined): string {
+  if (!values?.length) return ''
+  const quoted = values.map((value) => `"${escapeGraphqlString(value)}"`)
+  return `${name}:[${quoted.join(',')}] `
+}
+
 // Enum values are sent unquoted, so only known values may reach the query.
 function languageArg(language: SearchLanguage | undefined): string {
   if (!language || !SEARCH_LANGUAGES.includes(language)) return ''
@@ -51,6 +57,7 @@ export function buildSearchQuery(request: TaddySearchRequest): string {
     `isSafeMode:${request.isSafeMode}`,
     languageArg(request.language),
     optionalStringArg('filterForGenres', request.genre),
+    optionalStringListArg('filterForNotInSeriesUuids', request.excludedShowUuids),
     optionalIntArg('filterForPublishedAfter', request.publishedAfter),
     optionalIntArg('filterForPublishedBefore', request.publishedBefore),
     optionalIntArg('filterForDurationGreaterThan', request.durationMin),

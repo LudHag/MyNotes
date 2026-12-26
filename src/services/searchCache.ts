@@ -38,6 +38,10 @@ export function buildCacheKey(request: TaddySearchRequest): string {
     durationMin: request.durationMin ?? null,
     durationMax: request.durationMax ?? null,
     isSafeMode: request.isSafeMode,
+    // Left out when empty, so results cached without blocked shows stay valid.
+    excludedShowUuids: request.excludedShowUuids?.length
+      ? [...request.excludedShowUuids].sort()
+      : undefined,
   }
   return JSON.stringify(normalized)
 }

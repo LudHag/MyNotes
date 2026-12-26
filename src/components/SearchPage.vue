@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import SearchFilters, { type SearchFormState } from './SearchFilters.vue'
 import SearchHistory from './SearchHistory.vue'
 import ResultCard from './ResultCard.vue'
+import BlockedShows from './BlockedShows.vue'
 import {
   filterEpisodes,
   filterPodcastSeries,
@@ -15,6 +16,13 @@ import {
   setCachedPage,
 } from '../services/searchCache'
 import { getSeenShowUuids } from '../services/seenShows'
+import {
+  blockShow,
+  isSpamShowName,
+  loadBlockedShows,
+  unblockShow,
+  type BlockedShow,
+} from '../services/blockedShows'
 import {
   addSearchHistoryItem,
   loadSearchHistory,
@@ -72,6 +80,7 @@ const pagesCount = ref<number | null>(null)
 const lastCacheKey = ref<string | null>(null)
 const seenVersion = ref(0)
 const historyItems = ref(loadSearchHistory())
+const blockedShows = ref(loadBlockedShows())
 // Fixed per search, so paging keeps the same "last hour/day/week" window and can use the cache.
 const searchedAt = ref(Date.now())
 
@@ -113,6 +122,7 @@ function buildTaddyRequest(targetPage: number): TaddySearchRequest {
     ),
     durationMin: parseDurationMinutes(form.value.durationMinMinutes),
     durationMax: parseDurationMinutes(form.value.durationMaxMinutes),
+    excludedShowUuids: blockedShows.value.map((show) => show.uuid),
     isSafeMode: form.value.isSafeMode,
   }
 }
@@ -120,6 +130,7 @@ function buildTaddyRequest(targetPage: number): TaddySearchRequest {
 const clientFilters = computed<ClientSearchFilters>(() => ({
   minPopularity: form.value.minPopularity || undefined,
   hideSeenShows: form.value.hideSeenShows,
+  blockedShowUuids: new Set(blockedShows.value.map((show) => show.uuid)),
 }))
 
 const filtered = computed(() => {
@@ -144,13 +155,26 @@ const canNext = computed(() => {
   return page.value < Math.min(maxPages, MAX_PAGE)
 })
 
-function applyResponse(data: {
-  podcastEpisodes: PodcastEpisodeResult[]
-  podcastSeries: PodcastSeriesResult[]
-  responseDetails?: { totalCount?: number | null; pagesCount?: number | null } | null
-}) {
+function onBlockShow(show: BlockedShow) {
+  blockedShows.value = blockShow(show)
+}
+
+function onUnblockShow(uuid: string) {
+  blockedShows.value = unblockShow(uuid)
+}
+
+function blockSpamShows(data: TaddySearchResponse) {
+  const shows = [
+    ...data.podcastSeries,
+    ...data.podcastEpisodes.flatMap((episode) => episode.podcastSeries ?? []),
+  ]
+  shows.filter((show) => isSpamShowName(show.name ?? '')).forEach(onBlockShow)
+}
+
+function applyResponse(data: TaddySearchResponse) {
   rawEpisodes.value = data.podcastEpisodes
   rawSeries.value = data.podcastSeries
+  blockSpamShows(data)
   totalCount.value = data.responseDetails?.totalCount ?? null
   pagesCount.value = data.responseDetails?.pagesCount ?? null
 }
@@ -307,6 +331,7 @@ watch(
             :key="ep.uuid"
             :episode="ep"
             @seen-changed="onSeenChanged"
+            @block="onBlockShow"
           />
           <p v-if="!loading && fetchedAt !== null && filtered.items.length === 0" class="meta">
             No episodes on this page after filters.
@@ -319,6 +344,7 @@ watch(
             :key="s.uuid"
             :series="s"
             @seen-changed="onSeenChanged"
+            @block="onBlockShow"
           />
           <p v-if="!loading && fetchedAt !== null && filtered.items.length === 0" class="meta">
             No podcasts on this page after filters.
@@ -339,6 +365,7 @@ watch(
           @select="onSelectHistory"
           @remove="onRemoveHistory"
         />
+        <BlockedShows :shows="blockedShows" @unblock="onUnblockShow" />
       </aside>
     </div>
   </div>
