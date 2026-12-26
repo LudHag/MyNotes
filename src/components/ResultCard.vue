@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, useTemplateRef, watch } from 'vue'
 import type { PodcastEpisodeResult, PodcastSeriesResult } from '../types'
 import { stripHtml } from '../utils/html'
 import { formatDuration, formatEpochSeconds } from '../utils/format'
@@ -35,6 +35,24 @@ const descriptionText = computed(() => {
   return stripHtml(raw)
 })
 
+const descriptionEl = useTemplateRef<HTMLElement>('description')
+const expanded = ref(false)
+const isTruncated = ref(false)
+
+function checkTruncation(element: HTMLElement) {
+  // An expanded description is never cut off, so keep the last result to keep "Show less".
+  if (expanded.value) return
+  isTruncated.value = element.scrollHeight > element.clientHeight
+}
+
+// Line wrapping depends on the card width, so check again whenever the size changes.
+watch(descriptionEl, (element, _previous, onCleanup) => {
+  if (!element) return
+  const observer = new ResizeObserver(() => checkTruncation(element))
+  observer.observe(element)
+  onCleanup(() => observer.disconnect())
+})
+
 const pageUrl = computed(() => {
   const candidate = props.episode?.websiteUrl ?? props.series?.websiteUrl ?? null
   return isSafeHttpUrl(candidate) ? candidate : null
@@ -67,7 +85,21 @@ function onMarkSeen() {
         <span v-if="popularity"> · {{ popularity.replace('TOP_', 'Top ') }}</span>
       </p>
     </header>
-    <p v-if="descriptionText" class="description">{{ descriptionText }}</p>
+    <p
+      v-if="descriptionText"
+      ref="description"
+      class="description"
+      :class="{ clamped: !expanded }"
+    >{{ descriptionText }}</p>
+    <button
+      v-if="isTruncated"
+      type="button"
+      class="ghost description-toggle"
+      :aria-expanded="expanded"
+      @click="expanded = !expanded"
+    >
+      {{ expanded ? 'Show less' : 'Show all' }}
+    </button>
     <div class="actions">
       <a v-if="pageUrl" :href="pageUrl" target="_blank" rel="noopener noreferrer">Open page</a>
       <button v-if="showUuid && !seen" type="button" class="ghost" @click="onMarkSeen">

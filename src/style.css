@@ -21,7 +21,7 @@ a {
 }
 
 .app-shell {
-  max-width: 1120px;
+  max-width: 1400px;
   margin: 0 auto;
   padding: 1.5rem;
 }
@@ -138,9 +138,53 @@ button.ghost {
 
 .search-grid {
   display: grid;
-  grid-template-columns: minmax(260px, 320px) 1fr;
+  grid-template-columns: minmax(260px, 320px) 1fr minmax(220px, 280px);
   gap: 1rem;
   align-items: start;
+}
+
+.history-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.history-item {
+  display: flex;
+  gap: 0.35rem;
+  align-items: stretch;
+}
+
+.history-select {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.5rem 0.65rem;
+  background: #f7f9fc;
+}
+
+.history-select .history-term {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.history-select .history-sub {
+  font-size: 0.85rem;
+  color: #4a5568;
+}
+
+.history-remove {
+  flex-shrink: 0;
+  font-size: 0.85rem;
+  padding: 0.35rem 0.5rem;
 }
 
 .filters fieldset.type-toggle {
@@ -219,6 +263,21 @@ button.ghost {
   white-space: pre-wrap;
 }
 
+.result-card .description.clamped {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  line-clamp: 5;
+  overflow: hidden;
+}
+
+.result-card .description-toggle {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-size: 0.85rem;
+  padding: 0.25rem 0.6rem;
+}
+
 .result-card .actions {
   display: flex;
   flex-wrap: wrap;
@@ -244,9 +303,23 @@ button.ghost {
   margin-top: 0.5rem;
 }
 
+@media (max-width: 1100px) {
+  .search-grid {
+    grid-template-columns: minmax(260px, 320px) 1fr;
+  }
+
+  .history-panel {
+    grid-column: 1 / -1;
+  }
+}
+
 @media (max-width: 860px) {
   .search-grid {
     grid-template-columns: 1fr;
+  }
+
+  .history-panel {
+    grid-column: auto;
   }
 
   .row {

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import SearchFilters, { type SearchFormState } from './SearchFilters.vue'
+import SearchHistory from './SearchHistory.vue'
 import ResultCard from './ResultCard.vue'
 import {
   filterEpisodes,
@@ -14,6 +15,12 @@ import {
   setCachedPage,
 } from '../services/searchCache'
 import { getSeenShowUuids } from '../services/seenShows'
+import {
+  addSearchHistoryItem,
+  loadSearchHistory,
+  removeSearchHistoryItem,
+  type SearchHistoryItem,
+} from '../services/searchHistory'
 import { TaddyApiError, searchTaddy } from '../services/taddy'
 import type {
   ClientSearchFilters,
@@ -21,6 +28,7 @@ import type {
   PodcastSeriesResult,
   TaddyCredentials,
   TaddySearchRequest,
+  TaddySearchResponse,
 } from '../types'
 import { formatCacheAge } from '../utils/format'
 
@@ -63,8 +71,22 @@ const totalCount = ref<number | null>(null)
 const pagesCount = ref<number | null>(null)
 const lastCacheKey = ref<string | null>(null)
 const seenVersion = ref(0)
+const historyItems = ref(loadSearchHistory())
 // Fixed per search, so paging keeps the same "last hour/day/week" window and can use the cache.
 const searchedAt = ref(Date.now())
+
+function cloneForm(state: SearchFormState): SearchFormState {
+  return JSON.parse(JSON.stringify(state)) as SearchFormState
+}
+
+function persistHistory(result: { data: TaddySearchResponse; fetchedAt: number }) {
+  historyItems.value = addSearchHistoryItem({
+    form: cloneForm(form.value),
+    searchedAt: searchedAt.value,
+    fetchedAt: result.fetchedAt,
+    data: result.data,
+  })
+}
 
 function parseDurationMinutes(value: string): number | undefined {
   const trimmed = value.trim()
@@ -133,7 +155,10 @@ function applyResponse(data: {
   pagesCount.value = data.responseDetails?.pagesCount ?? null
 }
 
-async function fetchPage(targetPage: number, options: { skipCache?: boolean } = {}) {
+async function fetchPage(
+  targetPage: number,
+  options: { skipCache?: boolean } = {},
+): Promise<{ data: TaddySearchResponse; fetchedAt: number } | null> {
   error.value = null
   const request = buildTaddyRequest(targetPage)
   const cacheKey = buildCacheKey(request)
@@ -146,7 +171,7 @@ async function fetchPage(targetPage: number, options: { skipCache?: boolean } = 
       fetchedAt.value = cached.fetchedAt
       fromCache.value = true
       page.value = targetPage
-      return
+      return { data: cached.data, fetchedAt: cached.fetchedAt }
     }
   }
 
@@ -164,6 +189,7 @@ async function fetchPage(targetPage: number, options: { skipCache?: boolean } = 
       data,
     })
     page.value = targetPage
+    return { data, fetchedAt: now }
   } catch (e) {
     if (e instanceof TaddyApiError) {
       error.value = e.message
@@ -173,22 +199,45 @@ async function fetchPage(targetPage: number, options: { skipCache?: boolean } = 
     } else {
       error.value = 'Search failed. Try again.'
     }
+    return null
   } finally {
     loading.value = false
   }
 }
 
-function onSearch() {
+async function onSearch() {
   searchedAt.value = Date.now()
   page.value = 1
-  void fetchPage(1)
+  const result = await fetchPage(1)
+  if (result) {
+    persistHistory(result)
+  }
 }
 
 async function onRefresh() {
   if (!lastCacheKey.value) return
   await deleteCachedPagesForKey(lastCacheKey.value)
   searchedAt.value = Date.now()
-  void fetchPage(page.value, { skipCache: true })
+  const result = await fetchPage(page.value, { skipCache: true })
+  if (result && page.value === 1) {
+    persistHistory(result)
+  }
+}
+
+function onSelectHistory(item: SearchHistoryItem) {
+  form.value = cloneForm(item.form)
+  searchedAt.value = item.searchedAt
+  fetchedAt.value = item.fetchedAt
+  fromCache.value = true
+  applyResponse(item.data)
+  page.value = 1
+  error.value = null
+  loading.value = false
+  lastCacheKey.value = buildCacheKey(buildTaddyRequest(1))
+}
+
+function onRemoveHistory(id: string) {
+  historyItems.value = removeSearchHistoryItem(id)
 }
 
 function onPrev() {
@@ -282,6 +331,15 @@ watch(
           <button type="button" :disabled="!canNext" @click="onNext">Next</button>
         </nav>
       </section>
+
+      <aside class="panel history-panel">
+        <SearchHistory
+          :items="historyItems"
+          :disabled="loading"
+          @select="onSelectHistory"
+          @remove="onRemoveHistory"
+        />
+      </aside>
     </div>
   </div>
 </template>
