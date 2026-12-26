@@ -31,7 +31,7 @@ export function buildCacheKey(request: TaddySearchRequest): string {
     contentType: request.contentType,
     matchBy: request.matchBy,
     sortBy: request.sortBy,
-    language: request.language?.trim() || null,
+    language: request.language ?? null,
     genre: request.genre?.trim() || null,
     publishedAfter: request.publishedAfter ?? null,
     publishedBefore: request.publishedBefore ?? null,

@@ -1,7 +1,9 @@
-import type {
-  TaddyCredentials,
-  TaddySearchRequest,
-  TaddySearchResponse,
+import {
+  SEARCH_LANGUAGES,
+  type SearchLanguage,
+  type TaddyCredentials,
+  type TaddySearchRequest,
+  type TaddySearchResponse,
 } from '../types'
 
 const TADDY_API = 'https://api.taddy.org'
@@ -31,6 +33,12 @@ function optionalStringArg(name: string, value: string | undefined): string {
   return `${name}:"${escapeGraphqlString(trimmed)}" `
 }
 
+// Enum values are sent unquoted, so only known values may reach the query.
+function languageArg(language: SearchLanguage | undefined): string {
+  if (!language || !SEARCH_LANGUAGES.includes(language)) return ''
+  return `filterForLanguages:${language} `
+}
+
 export function buildSearchQuery(request: TaddySearchRequest): string {
   const term = escapeGraphqlString(request.term.trim())
   const args = [
@@ -41,7 +49,7 @@ export function buildSearchQuery(request: TaddySearchRequest): string {
     `sortBy:${request.sortBy}`,
     `matchBy:${request.matchBy}`,
     `isSafeMode:${request.isSafeMode}`,
-    optionalStringArg('filterForLanguages', request.language),
+    languageArg(request.language),
     optionalStringArg('filterForGenres', request.genre),
     optionalIntArg('filterForPublishedAfter', request.publishedAfter),
     optionalIntArg('filterForPublishedBefore', request.publishedBefore),

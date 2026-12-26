@@ -20,6 +20,16 @@ const form: SearchFormState = {
   isSafeMode: false,
 }
 
+describe('SearchFilters language', () => {
+  it('offers any, English and Swedish, with any selected', () => {
+    const wrapper = mount(SearchFilters, { props: { modelValue: reactive({ ...form }) } })
+    const select = wrapper.find<HTMLSelectElement>('select:has(option[value="SWEDISH"])')
+
+    expect(select.findAll('option').map((o) => o.element.value)).toEqual(['', 'ENGLISH', 'SWEDISH'])
+    expect(select.element.value).toBe('')
+  })
+})
+
 describe('SearchFilters published range', () => {
   it('shows date inputs only when custom dates is selected', async () => {
     const wrapper = mount(SearchFilters, { props: { modelValue: reactive({ ...form }) } })

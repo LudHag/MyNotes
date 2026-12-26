@@ -9,6 +9,7 @@ Search matches titles, descriptions and other metadata. It does not search what 
 - **Search episodes or podcasts** by any words, all words or an exact phrase.
 - **Sort** by best match or popularity.
 - **Filter episodes** by publish date and duration.
+- **Filter by language**, English or Swedish.
 - **Filter by show popularity**, from Top 200 to Top 200,000.
 - **Hide shows you've seen** by marking them in the results.
 - **Turn on safe mode** to exclude explicit content.
@@ -28,7 +29,7 @@ Open http://localhost:5173 and enter your Taddy user ID and API key. Use **Chang
 
 ## Limitations
 
-- **Language and genre filters don't work yet.** Filling in either one makes the search fail.
+- **The genre filter doesn't work yet.** Filling it in makes the search fail.
 - **Taddy's free plan** allows 500 requests per month. Each new search or page uses one.
 - **Popularity applies to the show**, not the episode. It is filtered after results arrive, so a page can show fewer results than expected.
 - **Results are capped** at 20 pages of 25.

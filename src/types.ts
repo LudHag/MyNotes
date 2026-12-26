@@ -14,6 +14,10 @@ export const POPULARITY_RANKS = [
 
 export type PopularityRank = (typeof POPULARITY_RANKS)[number]
 
+export const SEARCH_LANGUAGES = ['ENGLISH', 'SWEDISH'] as const
+
+export type SearchLanguage = (typeof SEARCH_LANGUAGES)[number]
+
 export type SearchContentType = 'PODCASTEPISODE' | 'PODCASTSERIES'
 export type SearchMatchBy = 'EXACT_PHRASE' | 'ALL_TERMS' | 'MOST_TERMS'
 export type SearchSortBy = 'EXACTNESS' | 'POPULARITY'
@@ -29,7 +33,7 @@ export interface TaddySearchRequest {
   matchBy: SearchMatchBy
   sortBy: SearchSortBy
   page: number
-  language?: string
+  language?: SearchLanguage
   genre?: string
   publishedAfter?: number
   publishedBefore?: number

@@ -1,13 +1,20 @@
 <script setup lang="ts">
 import type { PublishedRange } from '../search/filters'
-import { POPULARITY_RANKS, type PopularityRank, type SearchContentType, type SearchMatchBy, type SearchSortBy } from '../types'
+import {
+  POPULARITY_RANKS,
+  type PopularityRank,
+  type SearchContentType,
+  type SearchLanguage,
+  type SearchMatchBy,
+  type SearchSortBy,
+} from '../types'
 
 export interface SearchFormState {
   term: string
   contentType: SearchContentType
   matchBy: SearchMatchBy
   sortBy: SearchSortBy
-  language: string
+  language: SearchLanguage | ''
   genre: string
   publishedRange: PublishedRange
   publishedFrom: string
@@ -87,7 +94,11 @@ const emit = defineEmits<{
     <div class="row">
       <label>
         <span>Language</span>
-        <input v-model="model.language" type="text" placeholder="e.g. ENGLISH" :disabled="disabled" />
+        <select v-model="model.language" :disabled="disabled">
+          <option value="">Any</option>
+          <option value="ENGLISH">English</option>
+          <option value="SWEDISH">Swedish</option>
+        </select>
       </label>
       <label>
         <span>Genre</span>

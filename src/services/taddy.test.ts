@@ -38,6 +38,31 @@ describe('buildSearchQuery', () => {
     },
   )
 
+  it.each(['ENGLISH', 'SWEDISH'] as const)('sends %s as an unquoted enum', (language) => {
+    const q = buildSearchQuery({
+      term: 'news',
+      contentType: 'PODCASTEPISODE',
+      matchBy: 'MOST_TERMS',
+      sortBy: 'EXACTNESS',
+      page: 1,
+      language,
+      isSafeMode: false,
+    })
+    expect(q).toContain(`filterForLanguages:${language} `)
+  })
+
+  it('omits the language filter by default', () => {
+    const q = buildSearchQuery({
+      term: 'news',
+      contentType: 'PODCASTEPISODE',
+      matchBy: 'MOST_TERMS',
+      sortBy: 'EXACTNESS',
+      page: 1,
+      isSafeMode: false,
+    })
+    expect(q).not.toContain('filterForLanguages')
+  })
+
   it('escapes quotes in search terms', () => {
     const q = buildSearchQuery({
       term: 'say "hello"',
