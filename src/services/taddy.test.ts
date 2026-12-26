@@ -4,7 +4,7 @@ import { buildSearchQuery, parseSearchResponse, TaddyApiError } from './taddy'
 describe('buildSearchQuery', () => {
   it('includes episode date and duration filters', () => {
     const q = buildSearchQuery({
-      term: 'harry potter',
+      term: 'space exploration',
       contentType: 'PODCASTEPISODE',
       matchBy: 'ALL_TERMS',
       sortBy: 'POPULARITY',

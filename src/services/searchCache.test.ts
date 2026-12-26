@@ -3,7 +3,7 @@ import { buildCacheKey, getCachedPage, setCachedPage } from './searchCache'
 import type { TaddySearchRequest } from '../types'
 
 const baseRequest: TaddySearchRequest = {
-  term: 'ukraine',
+  term: 'climate',
   contentType: 'PODCASTEPISODE',
   matchBy: 'MOST_TERMS',
   sortBy: 'EXACTNESS',

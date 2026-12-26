@@ -1,6 +1,6 @@
 # Podcast search
 
-A personal, locally run search tool for discovering podcasts and episodes, including ones from shows you don't already follow. For example: find episodes mentioning "Harry Potter" that were published between two dates.
+A personal, locally run search tool for discovering podcasts and episodes, including ones from shows you don't already follow. For example: find episodes mentioning "space exploration" that were published between two dates.
 
 Search matches titles, descriptions and other metadata. It does not search what is said in the audio.
 

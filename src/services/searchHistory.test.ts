@@ -8,7 +8,7 @@ import {
 } from './searchHistory'
 
 const baseForm: SearchFormState = {
-  term: 'harry potter',
+  term: 'space exploration',
   contentType: 'PODCASTEPISODE',
   matchBy: 'MOST_TERMS',
   sortBy: 'EXACTNESS',
