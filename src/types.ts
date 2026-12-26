@@ -1,3 +1,5 @@
+import type { Genre } from './search/genres'
+
 export const POPULARITY_RANKS = [
   'TOP_200',
   'TOP_1000',
@@ -34,7 +36,7 @@ export interface TaddySearchRequest {
   sortBy: SearchSortBy
   page: number
   language?: SearchLanguage
-  genre?: string
+  genre?: Genre
   publishedAfter?: number
   publishedBefore?: number
   durationMin?: number

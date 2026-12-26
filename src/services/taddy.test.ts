@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildSearchQuery, parseSearchResponse, TaddyApiError } from './taddy'
+import type { Genre } from '../search/genres'
 
 describe('buildSearchQuery', () => {
   it('includes episode date and duration filters', () => {
@@ -61,6 +62,32 @@ describe('buildSearchQuery', () => {
       isSafeMode: false,
     })
     expect(q).not.toContain('filterForLanguages')
+  })
+
+  it('sends the genre as an unquoted enum', () => {
+    const q = buildSearchQuery({
+      term: 'news',
+      contentType: 'PODCASTEPISODE',
+      matchBy: 'MOST_TERMS',
+      sortBy: 'EXACTNESS',
+      page: 1,
+      genre: 'PODCASTSERIES_NEWS_DAILY_NEWS',
+      isSafeMode: false,
+    })
+    expect(q).toContain('filterForGenres:[PODCASTSERIES_NEWS_DAILY_NEWS] ')
+  })
+
+  it('leaves unknown genres out of the query', () => {
+    const q = buildSearchQuery({
+      term: 'news',
+      contentType: 'PODCASTEPISODE',
+      matchBy: 'MOST_TERMS',
+      sortBy: 'EXACTNESS',
+      page: 1,
+      genre: 'NEWS' as Genre,
+      isSafeMode: false,
+    })
+    expect(q).not.toContain('filterForGenres')
   })
 
   it('excludes blocked shows in the search itself', () => {

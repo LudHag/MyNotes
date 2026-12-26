@@ -1,3 +1,4 @@
+import { isGenre, type Genre } from '../search/genres'
 import {
   SEARCH_LANGUAGES,
   type SearchLanguage,
@@ -27,12 +28,6 @@ function optionalIntArg(name: string, value: number | undefined): string {
   return `${name}:${Math.floor(value)} `
 }
 
-function optionalStringArg(name: string, value: string | undefined): string {
-  const trimmed = value?.trim()
-  if (!trimmed) return ''
-  return `${name}:"${escapeGraphqlString(trimmed)}" `
-}
-
 function optionalStringListArg(name: string, values: string[] | undefined): string {
   if (!values?.length) return ''
   const quoted = values.map((value) => `"${escapeGraphqlString(value)}"`)
@@ -43,6 +38,11 @@ function optionalStringListArg(name: string, values: string[] | undefined): stri
 function languageArg(language: SearchLanguage | undefined): string {
   if (!language || !SEARCH_LANGUAGES.includes(language)) return ''
   return `filterForLanguages:${language} `
+}
+
+function genreArg(genre: Genre | undefined): string {
+  if (!genre || !isGenre(genre)) return ''
+  return `filterForGenres:[${genre}] `
 }
 
 export function buildSearchQuery(request: TaddySearchRequest): string {
@@ -56,7 +56,7 @@ export function buildSearchQuery(request: TaddySearchRequest): string {
     `matchBy:${request.matchBy}`,
     `isSafeMode:${request.isSafeMode}`,
     languageArg(request.language),
-    optionalStringArg('filterForGenres', request.genre),
+    genreArg(request.genre),
     optionalStringListArg('filterForNotInSeriesUuids', request.excludedShowUuids),
     optionalIntArg('filterForPublishedAfter', request.publishedAfter),
     optionalIntArg('filterForPublishedBefore', request.publishedBefore),

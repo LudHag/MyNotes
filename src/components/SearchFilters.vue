@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { PublishedRange } from '../search/filters'
+import { GENRE_GROUPS, type Genre } from '../search/genres'
 import {
   POPULARITY_RANKS,
   type PopularityRank,
@@ -15,7 +16,7 @@ export interface SearchFormState {
   matchBy: SearchMatchBy
   sortBy: SearchSortBy
   language: SearchLanguage | ''
-  genre: string
+  genre: Genre | ''
   publishedRange: PublishedRange
   publishedFrom: string
   publishedTo: string
@@ -102,7 +103,14 @@ const emit = defineEmits<{
       </label>
       <label>
         <span>Genre</span>
-        <input v-model="model.genre" type="text" placeholder="e.g. NEWS" :disabled="disabled" />
+        <select v-model="model.genre" :disabled="disabled">
+          <option value="">Any</option>
+          <optgroup v-for="group in GENRE_GROUPS" :key="group.label" :label="group.label">
+            <option v-for="option in group.options" :key="option.value" :value="option.value">
+              {{ option.label }}
+            </option>
+          </optgroup>
+        </select>
       </label>
     </div>
 

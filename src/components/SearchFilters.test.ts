@@ -30,6 +30,19 @@ describe('SearchFilters language', () => {
   })
 })
 
+describe('SearchFilters genre', () => {
+  it('selects a genre by its Taddy enum value, with any selected by default', async () => {
+    const model = reactive({ ...form })
+    const wrapper = mount(SearchFilters, { props: { modelValue: model } })
+    const select = wrapper.find<HTMLSelectElement>('select:has(optgroup)')
+    expect(select.element.value).toBe('')
+
+    await select.setValue('PODCASTSERIES_NEWS')
+
+    expect(model.genre).toBe('PODCASTSERIES_NEWS')
+  })
+})
+
 describe('SearchFilters published range', () => {
   it('shows date inputs only when custom dates is selected', async () => {
     const wrapper = mount(SearchFilters, { props: { modelValue: reactive({ ...form }) } })

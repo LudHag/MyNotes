@@ -113,7 +113,7 @@ function buildTaddyRequest(targetPage: number): TaddySearchRequest {
     sortBy: form.value.sortBy,
     page: targetPage,
     language: form.value.language || undefined,
-    genre: form.value.genre.trim() || undefined,
+    genre: form.value.genre || undefined,
     ...publishedBounds(
       form.value.publishedRange,
       form.value.publishedFrom,
