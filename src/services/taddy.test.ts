@@ -39,6 +39,19 @@ describe('buildSearchQuery', () => {
     },
   )
 
+  it('requests genres and the latest episode for podcasts', () => {
+    const q = buildSearchQuery({
+      term: 'news',
+      contentType: 'PODCASTSERIES',
+      matchBy: 'MOST_TERMS',
+      sortBy: 'EXACTNESS',
+      page: 1,
+      isSafeMode: false,
+    })
+    expect(q).toContain('genres')
+    expect(q).toContain('episodes(limitPerPage:1 sortOrder:LATEST) { uuid datePublished }')
+  })
+
   it.each(['ENGLISH', 'SWEDISH'] as const)('sends %s as an unquoted enum', (language) => {
     const q = buildSearchQuery({
       term: 'news',

@@ -119,3 +119,12 @@ const GENRES = new Set<string>(
 export function isGenre(value: string): value is Genre {
   return GENRES.has(value)
 }
+
+const GENRE_LABELS = new Map<string, string>(
+  GENRE_GROUPS.flatMap((group) => group.options.map((option) => [option.value, option.label])),
+)
+
+/** Readable names for Taddy genre values. Unknown values are left out. */
+export function genreNames(values: string[]): string[] {
+  return values.flatMap((value) => GENRE_LABELS.get(value) ?? [])
+}

@@ -31,6 +31,35 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+describe('ResultCard header', () => {
+  it('shows the latest episode date, popularity and genres of a podcast', () => {
+    const published = 1_790_000_000
+    const wrapper = mount(ResultCard, {
+      props: {
+        series: {
+          ...series,
+          popularityRank: 'TOP_1000',
+          genres: ['PODCASTSERIES_TV_AND_FILM', 'PODCASTSERIES_FICTION_DRAMA', 'UNKNOWN'],
+          episodes: [{ datePublished: published }],
+        },
+      },
+    })
+    const date = new Date(published * 1000).toLocaleDateString()
+
+    expect(wrapper.find('header').text()).toContain(`Latest episode ${date} · Top 1000`)
+    expect(wrapper.find('.genres').text()).toBe('TV and Film, Drama')
+  })
+
+  it('leaves out missing details without a stray separator', () => {
+    const wrapper = mount(ResultCard, {
+      props: { series: { ...series, popularityRank: 'TOP_1000' } },
+    })
+
+    expect(wrapper.find('header .meta').text()).toBe('Top 1000')
+    expect(wrapper.find('.genres').exists()).toBe(false)
+  })
+})
+
 describe('ResultCard description', () => {
   it('toggles a long description between clamped and full', async () => {
     const wrapper = await mountWithHeights(200, 100)

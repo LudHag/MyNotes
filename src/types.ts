@@ -74,6 +74,9 @@ export interface PodcastSeriesResult {
   imageUrl?: string | null
   websiteUrl?: string | null
   rssUrl?: string | null
+  genres?: string[] | null
+  /** Only the latest episode is requested. */
+  episodes?: { datePublished?: number | null }[] | null
 }
 
 export interface SearchResponseDetails {

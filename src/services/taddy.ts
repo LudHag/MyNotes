@@ -92,6 +92,8 @@ export function buildSearchQuery(request: TaddySearchRequest): string {
     imageUrl
     websiteUrl
     rssUrl
+    genres
+    episodes(limitPerPage:1 sortOrder:LATEST) { uuid datePublished }
   `
 
   if (request.contentType === 'PODCASTEPISODE') {

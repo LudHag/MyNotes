@@ -4,6 +4,7 @@ import type { PodcastEpisodeResult, PodcastSeriesResult } from '../types'
 import { stripHtml } from '../utils/html'
 import { formatDuration, formatEpochSeconds } from '../utils/format'
 import { isSafeHttpUrl } from '../utils/url'
+import { genreNames } from '../search/genres'
 import { isShowSeen, markShowSeen } from '../services/seenShows'
 import type { BlockedShow } from '../services/blockedShows'
 
@@ -31,6 +32,25 @@ const popularity = computed(
   () =>
     props.episode?.podcastSeries?.popularityRank ?? props.series?.popularityRank ?? null,
 )
+
+const latestEpisodeDate = computed(() => {
+  const epoch = props.series?.episodes?.[0]?.datePublished
+  return epoch ? new Date(epoch * 1000).toLocaleDateString() : null
+})
+
+const genres = computed(() => genreNames(props.series?.genres ?? []).join(', '))
+
+const details = computed(() => {
+  const { datePublished, duration } = props.episode ?? {}
+  return [
+    datePublished ? formatEpochSeconds(datePublished) : null,
+    duration ? formatDuration(duration) : null,
+    latestEpisodeDate.value ? `Latest episode ${latestEpisodeDate.value}` : null,
+    popularity.value?.replace('TOP_', 'Top '),
+  ]
+    .filter(Boolean)
+    .join(' · ')
+})
 
 const descriptionText = computed(() => {
   const raw = props.episode?.description ?? props.series?.description ?? ''
@@ -84,13 +104,8 @@ function onBlock() {
     <header>
       <h2>{{ title }}</h2>
       <p v-if="isEpisode && showName" class="meta show-name">{{ showName }}</p>
-      <p class="meta">
-        <span v-if="isEpisode && episode?.datePublished">
-          {{ formatEpochSeconds(episode.datePublished) }}
-        </span>
-        <span v-if="isEpisode && episode?.duration"> · {{ formatDuration(episode.duration) }}</span>
-        <span v-if="popularity"> · {{ popularity.replace('TOP_', 'Top ') }}</span>
-      </p>
+      <p v-if="details" class="meta">{{ details }}</p>
+      <p v-if="genres" class="meta genres">{{ genres }}</p>
     </header>
     <p
       v-if="descriptionText"
