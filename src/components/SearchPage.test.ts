@@ -157,6 +157,15 @@ describe('SearchPage blocked shows', () => {
     expect(wrapper.text()).toContain('Saved episode title')
   })
 
+  it('keeps the blocked list collapsed behind a link with a count', async () => {
+    const wrapper = await mountAndSearch()
+
+    await wrapper.find('.block-show').trigger('click')
+
+    expect(wrapper.find('.blocked-shows summary').text()).toBe('Blocked shows (1)')
+    expect(wrapper.find('.blocked-shows').attributes('open')).toBeUndefined()
+  })
+
   it('blocks shows on the spam list without being asked', async () => {
     mockSearchTaddy.mockResolvedValue({
       ...sampleResponse,

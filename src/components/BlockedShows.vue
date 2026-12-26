@@ -11,8 +11,8 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <div v-if="shows.length" class="blocked-shows stack">
-    <h2>Blocked shows</h2>
+  <details v-if="shows.length" class="blocked-shows">
+    <summary>Blocked shows ({{ shows.length }})</summary>
     <ul class="blocked-list">
       <li v-for="show in shows" :key="show.uuid">
         <span>{{ show.name }}</span>
@@ -28,5 +28,5 @@ const emit = defineEmits<{
         </button>
       </li>
     </ul>
-  </div>
+  </details>
 </template>

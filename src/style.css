@@ -189,6 +189,19 @@ button.ghost {
 
 .blocked-shows {
   margin-top: 1.25rem;
+  font-size: 0.85rem;
+}
+
+.blocked-shows summary {
+  width: fit-content;
+  cursor: pointer;
+  color: #1d5bb8;
+  text-decoration: underline;
+  list-style: none;
+}
+
+.blocked-shows summary::-webkit-details-marker {
+  display: none;
 }
 
 .blocked-list {
