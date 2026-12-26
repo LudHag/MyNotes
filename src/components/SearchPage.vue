@@ -1,0 +1,283 @@
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import SearchFilters, { type SearchFormState } from './SearchFilters.vue'
+import ResultCard from './ResultCard.vue'
+import {
+  filterEpisodes,
+  filterPodcastSeries,
+  localDateEndToEpochSeconds,
+  localDateStartToEpochSeconds,
+} from '../search/filters'
+import {
+  buildCacheKey,
+  deleteCachedPagesForKey,
+  getCachedPage,
+  setCachedPage,
+} from '../services/searchCache'
+import { getSeenShowUuids } from '../services/seenShows'
+import { TaddyApiError, searchTaddy } from '../services/taddy'
+import type {
+  ClientSearchFilters,
+  PodcastEpisodeResult,
+  PodcastSeriesResult,
+  TaddyCredentials,
+  TaddySearchRequest,
+} from '../types'
+import { formatCacheAge } from '../utils/format'
+
+const props = defineProps<{
+  credentials: TaddyCredentials
+}>()
+
+const emit = defineEmits<{
+  changeKey: []
+  authInvalid: []
+}>()
+
+const MAX_PAGE = 20
+
+const form = ref<SearchFormState>({
+  term: '',
+  contentType: 'PODCASTEPISODE',
+  matchBy: 'MOST_TERMS',
+  sortBy: 'EXACTNESS',
+  language: '',
+  genre: '',
+  publishedFrom: '',
+  publishedTo: '',
+  durationMinMinutes: '',
+  durationMaxMinutes: '',
+  minPopularity: '',
+  hideSeenShows: false,
+  isSafeMode: false,
+})
+
+const page = ref(1)
+const loading = ref(false)
+const error = ref<string | null>(null)
+const fetchedAt = ref<number | null>(null)
+const fromCache = ref(false)
+const rawEpisodes = ref<PodcastEpisodeResult[]>([])
+const rawSeries = ref<PodcastSeriesResult[]>([])
+const totalCount = ref<number | null>(null)
+const pagesCount = ref<number | null>(null)
+const lastCacheKey = ref<string | null>(null)
+const seenVersion = ref(0)
+
+function parseDurationMinutes(value: string): number | undefined {
+  const trimmed = value.trim()
+  if (!trimmed) return undefined
+  const n = Number(trimmed)
+  if (!Number.isFinite(n) || n < 0) return undefined
+  return Math.floor(n * 60)
+}
+
+function buildTaddyRequest(targetPage: number): TaddySearchRequest {
+  return {
+    term: form.value.term,
+    contentType: form.value.contentType,
+    matchBy: form.value.matchBy,
+    sortBy: form.value.sortBy,
+    page: targetPage,
+    language: form.value.language.trim() || undefined,
+    genre: form.value.genre.trim() || undefined,
+    publishedAfter: form.value.publishedFrom
+      ? localDateStartToEpochSeconds(form.value.publishedFrom)
+      : undefined,
+    publishedBefore: form.value.publishedTo
+      ? localDateEndToEpochSeconds(form.value.publishedTo)
+      : undefined,
+    durationMin: parseDurationMinutes(form.value.durationMinMinutes),
+    durationMax: parseDurationMinutes(form.value.durationMaxMinutes),
+    isSafeMode: form.value.isSafeMode,
+  }
+}
+
+const clientFilters = computed<ClientSearchFilters>(() => ({
+  minPopularity: form.value.minPopularity || undefined,
+  hideSeenShows: form.value.hideSeenShows,
+}))
+
+const filtered = computed(() => {
+  void seenVersion.value
+  const seen = getSeenShowUuids()
+  if (form.value.contentType === 'PODCASTEPISODE') {
+    return {
+      ...filterEpisodes(rawEpisodes.value, clientFilters.value, seen),
+      kind: 'episode' as const,
+    }
+  }
+  return {
+    ...filterPodcastSeries(rawSeries.value, clientFilters.value, seen),
+    kind: 'series' as const,
+  }
+})
+
+const canPrev = computed(() => page.value > 1 && !loading.value)
+const canNext = computed(() => {
+  if (loading.value) return false
+  const maxPages = pagesCount.value ?? MAX_PAGE
+  return page.value < Math.min(maxPages, MAX_PAGE)
+})
+
+function applyResponse(data: {
+  podcastEpisodes: PodcastEpisodeResult[]
+  podcastSeries: PodcastSeriesResult[]
+  responseDetails?: { totalCount?: number | null; pagesCount?: number | null } | null
+}) {
+  rawEpisodes.value = data.podcastEpisodes
+  rawSeries.value = data.podcastSeries
+  totalCount.value = data.responseDetails?.totalCount ?? null
+  pagesCount.value = data.responseDetails?.pagesCount ?? null
+}
+
+async function fetchPage(targetPage: number, options: { skipCache?: boolean } = {}) {
+  error.value = null
+  const request = buildTaddyRequest(targetPage)
+  const cacheKey = buildCacheKey(request)
+  lastCacheKey.value = cacheKey
+
+  if (!options.skipCache) {
+    const cached = await getCachedPage(cacheKey, targetPage)
+    if (cached) {
+      applyResponse(cached.data)
+      fetchedAt.value = cached.fetchedAt
+      fromCache.value = true
+      page.value = targetPage
+      return
+    }
+  }
+
+  loading.value = true
+  fromCache.value = false
+  try {
+    const data = await searchTaddy(props.credentials, request)
+    applyResponse(data)
+    const now = Date.now()
+    fetchedAt.value = now
+    await setCachedPage({
+      cacheKey,
+      page: targetPage,
+      fetchedAt: now,
+      data,
+    })
+    page.value = targetPage
+  } catch (e) {
+    if (e instanceof TaddyApiError) {
+      error.value = e.message
+      if (e.code === 'API_KEY_INVALID') {
+        emit('authInvalid')
+      }
+    } else {
+      error.value = 'Search failed. Try again.'
+    }
+  } finally {
+    loading.value = false
+  }
+}
+
+function onSearch() {
+  page.value = 1
+  void fetchPage(1)
+}
+
+async function onRefresh() {
+  if (!lastCacheKey.value) return
+  await deleteCachedPagesForKey(lastCacheKey.value)
+  void fetchPage(page.value, { skipCache: true })
+}
+
+function onPrev() {
+  if (!canPrev.value) return
+  void fetchPage(page.value - 1)
+}
+
+function onNext() {
+  if (!canNext.value) return
+  void fetchPage(page.value + 1)
+}
+
+function onSeenChanged() {
+  seenVersion.value++
+}
+
+watch(
+  () => [
+    form.value.minPopularity,
+    form.value.hideSeenShows,
+  ],
+  () => {
+    seenVersion.value++
+  },
+)
+</script>
+
+<template>
+  <div class="search-layout">
+    <header class="top-bar">
+      <div>
+        <h1>Podcast search</h1>
+        <p class="lede">Search Taddy’s episode and podcast catalog from your browser.</p>
+      </div>
+      <button type="button" class="ghost" @click="emit('changeKey')">Change API key</button>
+    </header>
+
+    <div class="search-grid">
+      <aside class="panel">
+        <SearchFilters v-model="form" :disabled="loading" @search="onSearch" />
+      </aside>
+
+      <section class="panel results">
+        <div v-if="error" class="error" role="alert">{{ error }}</div>
+
+        <div v-if="fetchedAt !== null" class="cache-line">
+          <span>{{ fromCache ? 'Cached' : 'Fresh' }} · {{ formatCacheAge(fetchedAt) }}</span>
+          <button type="button" class="ghost" :disabled="loading" @click="onRefresh">Refresh</button>
+        </div>
+
+        <p v-if="totalCount !== null" class="meta">
+          Taddy reports {{ totalCount }} matches (up to {{ Math.min(pagesCount ?? MAX_PAGE, MAX_PAGE) }}
+          pages).
+          <span v-if="filtered.hiddenByPopularity || filtered.hiddenBySeen">
+            Hidden on this page:
+            <span v-if="filtered.hiddenByPopularity">{{ filtered.hiddenByPopularity }} by popularity</span>
+            <span v-if="filtered.hiddenByPopularity && filtered.hiddenBySeen">,</span>
+            <span v-if="filtered.hiddenBySeen">{{ filtered.hiddenBySeen }} seen shows</span>.
+          </span>
+        </p>
+
+        <p v-if="loading" class="meta">Loading…</p>
+
+        <template v-if="filtered.kind === 'episode'">
+          <ResultCard
+            v-for="ep in filtered.items"
+            :key="ep.uuid"
+            :episode="ep"
+            @seen-changed="onSeenChanged"
+          />
+          <p v-if="!loading && fetchedAt !== null && filtered.items.length === 0" class="meta">
+            No episodes on this page after filters.
+          </p>
+        </template>
+
+        <template v-else>
+          <ResultCard
+            v-for="s in filtered.items"
+            :key="s.uuid"
+            :series="s"
+            @seen-changed="onSeenChanged"
+          />
+          <p v-if="!loading && fetchedAt !== null && filtered.items.length === 0" class="meta">
+            No podcasts on this page after filters.
+          </p>
+        </template>
+
+        <nav v-if="fetchedAt !== null" class="pager">
+          <button type="button" :disabled="!canPrev" @click="onPrev">Previous</button>
+          <span>Page {{ page }}</span>
+          <button type="button" :disabled="!canNext" @click="onNext">Next</button>
+        </nav>
+      </section>
+    </div>
+  </div>
+</template>

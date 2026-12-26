@@ -1,0 +1,133 @@
+<script setup lang="ts">
+import { POPULARITY_RANKS, type PopularityRank, type SearchContentType, type SearchMatchBy, type SearchSortBy } from '../types'
+
+export interface SearchFormState {
+  term: string
+  contentType: SearchContentType
+  matchBy: SearchMatchBy
+  sortBy: SearchSortBy
+  language: string
+  genre: string
+  publishedFrom: string
+  publishedTo: string
+  durationMinMinutes: string
+  durationMaxMinutes: string
+  minPopularity: PopularityRank | ''
+  hideSeenShows: boolean
+  isSafeMode: boolean
+}
+
+const model = defineModel<SearchFormState>({ required: true })
+
+defineProps<{
+  disabled?: boolean
+}>()
+
+const emit = defineEmits<{
+  search: []
+}>()
+</script>
+
+<template>
+  <form class="filters stack" @submit.prevent="emit('search')">
+    <fieldset class="type-toggle">
+      <label>
+        <input
+          v-model="model.contentType"
+          type="radio"
+          value="PODCASTEPISODE"
+          :disabled="disabled"
+        />
+        Episodes
+      </label>
+      <label>
+        <input
+          v-model="model.contentType"
+          type="radio"
+          value="PODCASTSERIES"
+          :disabled="disabled"
+        />
+        Podcasts
+      </label>
+    </fieldset>
+
+    <label>
+      <span>Search</span>
+      <input v-model="model.term" type="search" required :disabled="disabled" />
+    </label>
+
+    <div class="row">
+      <label>
+        <span>Match</span>
+        <select v-model="model.matchBy" :disabled="disabled">
+          <option value="MOST_TERMS">Any words</option>
+          <option value="ALL_TERMS">All words</option>
+          <option value="EXACT_PHRASE">Exact phrase</option>
+        </select>
+      </label>
+      <label>
+        <span>Sort</span>
+        <select v-model="model.sortBy" :disabled="disabled">
+          <option value="EXACTNESS">Best match</option>
+          <option value="POPULARITY">Popularity</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="row">
+      <label>
+        <span>Language</span>
+        <input v-model="model.language" type="text" placeholder="e.g. ENGLISH" :disabled="disabled" />
+      </label>
+      <label>
+        <span>Genre</span>
+        <input v-model="model.genre" type="text" placeholder="e.g. NEWS" :disabled="disabled" />
+      </label>
+    </div>
+
+    <template v-if="model.contentType === 'PODCASTEPISODE'">
+      <div class="row">
+        <label>
+          <span>Published from</span>
+          <input v-model="model.publishedFrom" type="date" :disabled="disabled" />
+        </label>
+        <label>
+          <span>Published to</span>
+          <input v-model="model.publishedTo" type="date" :disabled="disabled" />
+        </label>
+      </div>
+      <div class="row">
+        <label>
+          <span>Min duration (min)</span>
+          <input v-model="model.durationMinMinutes" type="number" min="0" :disabled="disabled" />
+        </label>
+        <label>
+          <span>Max duration (min)</span>
+          <input v-model="model.durationMaxMinutes" type="number" min="0" :disabled="disabled" />
+        </label>
+      </div>
+    </template>
+
+    <label>
+      <span>Min show popularity (tier)</span>
+      <select v-model="model.minPopularity" :disabled="disabled">
+        <option value="">Any</option>
+        <option v-for="tier in POPULARITY_RANKS" :key="tier" :value="tier">
+          {{ tier.replace('TOP_', 'Top ') }}
+        </option>
+      </select>
+    </label>
+
+    <label class="checkbox">
+      <input v-model="model.hideSeenShows" type="checkbox" :disabled="disabled" />
+      Hide shows I’ve marked as seen
+    </label>
+
+    <label class="checkbox">
+      <input v-model="model.isSafeMode" type="checkbox" :disabled="disabled" />
+      Safe mode (no explicit content)
+    </label>
+
+    <button type="submit" class="primary" :disabled="disabled">Search</button>
+  </form>
+</template>
