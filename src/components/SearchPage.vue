@@ -68,7 +68,7 @@ const form = ref<SearchFormState>({
   durationMinMinutes: "",
   durationMaxMinutes: "",
   minPopularity: "",
-  hideSeenShows: false,
+  hideSeenShows: true,
   isSafeMode: false,
 });
 

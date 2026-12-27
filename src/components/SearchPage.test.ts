@@ -208,8 +208,23 @@ describe("SearchPage seen shows", () => {
     await clearSearchCacheDb();
   });
 
+  it("hides a show as soon as it is marked seen", async () => {
+    const wrapper = await mountAndSearch();
+
+    await wrapper
+      .findAll("button")
+      .find((b) => b.text() === "Mark show as seen")
+      ?.trigger("click");
+
+    expect(wrapper.text()).not.toContain("Saved episode title");
+  });
+
   it("replaces the button with a label that revokes the seen status", async () => {
     const wrapper = await mountAndSearch();
+    const hideSeen = wrapper
+      .findAll("label")
+      .find((label) => label.text().includes("marked as seen"));
+    await hideSeen?.find("input").setValue(false);
     const markButton = () =>
       wrapper.findAll("button").find((b) => b.text() === "Mark show as seen");
 
