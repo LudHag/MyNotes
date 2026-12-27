@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import SearchFilters, { type SearchFormState } from './SearchFilters.vue'
 import SearchHistory from './SearchHistory.vue'
 import ResultCard from './ResultCard.vue'
@@ -15,7 +15,7 @@ import {
   getCachedPage,
   setCachedPage,
 } from '../services/searchCache'
-import { getSeenShowUuids } from '../services/seenShows'
+import { getSeenShowUuids, markShowSeen, unmarkShowSeen } from '../services/seenShows'
 import {
   blockShow,
   isSpamShowName,
@@ -78,7 +78,7 @@ const rawSeries = ref<PodcastSeriesResult[]>([])
 const totalCount = ref<number | null>(null)
 const pagesCount = ref<number | null>(null)
 const lastCacheKey = ref<string | null>(null)
-const seenVersion = ref(0)
+const seenShowUuids = ref(getSeenShowUuids())
 const historyItems = ref(loadSearchHistory())
 const blockedShows = ref(loadBlockedShows())
 // Fixed per search, so paging keeps the same "last hour/day/week" window and can use the cache.
@@ -134,16 +134,14 @@ const clientFilters = computed<ClientSearchFilters>(() => ({
 }))
 
 const filtered = computed(() => {
-  void seenVersion.value
-  const seen = getSeenShowUuids()
   if (form.value.contentType === 'PODCASTEPISODE') {
     return {
-      ...filterEpisodes(rawEpisodes.value, clientFilters.value, seen),
+      ...filterEpisodes(rawEpisodes.value, clientFilters.value, seenShowUuids.value),
       kind: 'episode' as const,
     }
   }
   return {
-    ...filterPodcastSeries(rawSeries.value, clientFilters.value, seen),
+    ...filterPodcastSeries(rawSeries.value, clientFilters.value, seenShowUuids.value),
     kind: 'series' as const,
   }
 })
@@ -274,19 +272,13 @@ function onNext() {
   void fetchPage(page.value + 1)
 }
 
-function onSeenChanged() {
-  seenVersion.value++
+function onMarkSeen(showUuid: string) {
+  seenShowUuids.value = markShowSeen(showUuid)
 }
 
-watch(
-  () => [
-    form.value.minPopularity,
-    form.value.hideSeenShows,
-  ],
-  () => {
-    seenVersion.value++
-  },
-)
+function onUnmarkSeen(showUuid: string) {
+  seenShowUuids.value = unmarkShowSeen(showUuid)
+}
 </script>
 
 <template>
@@ -330,7 +322,9 @@ watch(
             v-for="ep in filtered.items"
             :key="ep.uuid"
             :episode="ep"
-            @seen-changed="onSeenChanged"
+            :seen-show-uuids="seenShowUuids"
+            @mark-seen="onMarkSeen"
+            @unmark-seen="onUnmarkSeen"
             @block="onBlockShow"
           />
           <p v-if="!loading && fetchedAt !== null && filtered.items.length === 0" class="meta">
@@ -343,7 +337,9 @@ watch(
             v-for="s in filtered.items"
             :key="s.uuid"
             :series="s"
-            @seen-changed="onSeenChanged"
+            :seen-show-uuids="seenShowUuids"
+            @mark-seen="onMarkSeen"
+            @unmark-seen="onUnmarkSeen"
             @block="onBlockShow"
           />
           <p v-if="!loading && fetchedAt !== null && filtered.items.length === 0" class="meta">

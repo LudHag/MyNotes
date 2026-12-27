@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import SearchPage from './SearchPage.vue'
 import SearchFilters from './SearchFilters.vue'
 import { loadSearchHistory } from '../services/searchHistory'
+import { getSeenShowUuids } from '../services/seenShows'
 import { TaddyApiError, searchTaddy } from '../services/taddy'
 
 vi.mock('../services/searchCache', async (importOriginal) => {
@@ -184,5 +185,27 @@ describe('SearchPage blocked shows', () => {
 
     await submitSearch(wrapper, 'more lore')
     expect(mockSearchTaddy.mock.lastCall?.[1]?.excludedShowUuids).toEqual(['spam-1'])
+  })
+})
+
+describe('SearchPage seen shows', () => {
+  beforeEach(async () => {
+    localStorage.clear()
+    mockSearchTaddy.mockReset()
+    await clearSearchCacheDb()
+  })
+
+  it('replaces the button with a label that revokes the seen status', async () => {
+    const wrapper = await mountAndSearch()
+    const markButton = () => wrapper.findAll('button').find((b) => b.text() === 'Mark show as seen')
+
+    await markButton()?.trigger('click')
+    expect(markButton()).toBeUndefined()
+    expect(getSeenShowUuids().has('show-1')).toBe(true)
+
+    await wrapper.find('.seen-badge').trigger('click')
+    expect(wrapper.find('.seen-badge').exists()).toBe(false)
+    expect(markButton()).toBeDefined()
+    expect(getSeenShowUuids().has('show-1')).toBe(false)
   })
 })

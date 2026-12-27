@@ -12,12 +12,17 @@ export function getSeenShowUuids(): Set<string> {
   }
 }
 
-export function markShowSeen(showUuid: string): void {
-  const set = getSeenShowUuids()
-  set.add(showUuid)
+function saveSeenShowUuids(set: Set<string>): Set<string> {
   localStorage.setItem(STORAGE_KEY, JSON.stringify([...set]))
+  return set
 }
 
-export function isShowSeen(showUuid: string): boolean {
-  return getSeenShowUuids().has(showUuid)
+export function markShowSeen(showUuid: string): Set<string> {
+  return saveSeenShowUuids(getSeenShowUuids().add(showUuid))
+}
+
+export function unmarkShowSeen(showUuid: string): Set<string> {
+  const set = getSeenShowUuids()
+  set.delete(showUuid)
+  return saveSeenShowUuids(set)
 }

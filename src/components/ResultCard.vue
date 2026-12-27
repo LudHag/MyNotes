@@ -5,16 +5,17 @@ import { stripHtml } from '../utils/html'
 import { formatDuration, formatEpochSeconds } from '../utils/format'
 import { isSafeHttpUrl } from '../utils/url'
 import { genreNames } from '../search/genres'
-import { isShowSeen, markShowSeen } from '../services/seenShows'
 import type { BlockedShow } from '../services/blockedShows'
 
 const props = defineProps<{
   episode?: PodcastEpisodeResult | null
   series?: PodcastSeriesResult | null
+  seenShowUuids?: Set<string>
 }>()
 
 const emit = defineEmits<{
-  seenChanged: []
+  markSeen: [showUuid: string]
+  unmarkSeen: [showUuid: string]
   block: [show: BlockedShow]
 }>()
 
@@ -85,12 +86,18 @@ const audioUrl = computed(() => {
   return isSafeHttpUrl(candidate) ? candidate : null
 })
 
-const seen = computed(() => (showUuid.value ? isShowSeen(showUuid.value) : false))
+const seen = computed(() =>
+  showUuid.value ? Boolean(props.seenShowUuids?.has(showUuid.value)) : false,
+)
 
 function onMarkSeen() {
   if (!showUuid.value) return
-  markShowSeen(showUuid.value)
-  emit('seenChanged')
+  emit('markSeen', showUuid.value)
+}
+
+function onUnmarkSeen() {
+  if (!showUuid.value) return
+  emit('unmarkSeen', showUuid.value)
 }
 
 function onBlock() {
@@ -127,7 +134,15 @@ function onBlock() {
       <button v-if="showUuid && !seen" type="button" class="ghost" @click="onMarkSeen">
         Mark show as seen
       </button>
-      <span v-else-if="showUuid && seen" class="seen-badge">Show marked seen</span>
+      <button
+        v-else-if="showUuid"
+        type="button"
+        class="seen-badge"
+        title="Click to unmark"
+        @click="onUnmarkSeen"
+      >
+        ✓ Show marked seen
+      </button>
       <button v-if="showUuid" type="button" class="ghost block-show" @click="onBlock">
         Block show
       </button>
