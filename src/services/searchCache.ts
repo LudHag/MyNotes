@@ -1,28 +1,29 @@
-import type { TaddySearchRequest, TaddySearchResponse } from '../types'
+import type { TaddySearchRequest, TaddySearchResponse } from "../types";
 
-const DB_NAME = 'podcast-search-cache'
-const DB_VERSION = 1
-const STORE = 'pages'
+const DB_NAME = "podcast-search-cache";
+const DB_VERSION = 1;
+const STORE = "pages";
 
 export interface CachedSearchPage {
-  cacheKey: string
-  page: number
-  fetchedAt: number
-  data: TaddySearchResponse
+  cacheKey: string;
+  page: number;
+  fetchedAt: number;
+  data: TaddySearchResponse;
 }
 
 function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, DB_VERSION)
-    request.onerror = () => reject(request.error ?? new Error('Failed to open IndexedDB'))
-    request.onsuccess = () => resolve(request.result)
+    const request = indexedDB.open(DB_NAME, DB_VERSION);
+    request.onerror = () =>
+      reject(request.error ?? new Error("Failed to open IndexedDB"));
+    request.onsuccess = () => resolve(request.result);
     request.onupgradeneeded = () => {
-      const db = request.result
+      const db = request.result;
       if (!db.objectStoreNames.contains(STORE)) {
-        db.createObjectStore(STORE, { keyPath: ['cacheKey', 'page'] })
+        db.createObjectStore(STORE, { keyPath: ["cacheKey", "page"] });
       }
-    }
-  })
+    };
+  });
 }
 
 export function buildCacheKey(request: TaddySearchRequest): string {
@@ -42,73 +43,73 @@ export function buildCacheKey(request: TaddySearchRequest): string {
     excludedShowUuids: request.excludedShowUuids?.length
       ? [...request.excludedShowUuids].sort()
       : undefined,
-  }
-  return JSON.stringify(normalized)
+  };
+  return JSON.stringify(normalized);
 }
 
 export function pageCacheId(cacheKey: string, page: number): string {
-  return `${cacheKey}::${page}`
+  return `${cacheKey}::${page}`;
 }
 
 export async function getCachedPage(
   cacheKey: string,
   page: number,
 ): Promise<CachedSearchPage | null> {
-  const db = await openDb()
+  const db = await openDb();
   return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORE, 'readonly')
-    const store = tx.objectStore(STORE)
-    const req = store.get([cacheKey, page])
+    const tx = db.transaction(STORE, "readonly");
+    const store = tx.objectStore(STORE);
+    const req = store.get([cacheKey, page]);
     req.onsuccess = () => {
-      db.close()
-      resolve((req.result as CachedSearchPage | undefined) ?? null)
-    }
+      db.close();
+      resolve((req.result as CachedSearchPage | undefined) ?? null);
+    };
     req.onerror = () => {
-      db.close()
-      reject(req.error ?? new Error('Cache read failed'))
-    }
-  })
+      db.close();
+      reject(req.error ?? new Error("Cache read failed"));
+    };
+  });
 }
 
 export async function setCachedPage(entry: CachedSearchPage): Promise<void> {
-  const db = await openDb()
+  const db = await openDb();
   return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORE, 'readwrite')
-    const store = tx.objectStore(STORE)
-    store.put(entry)
+    const tx = db.transaction(STORE, "readwrite");
+    const store = tx.objectStore(STORE);
+    store.put(entry);
     tx.oncomplete = () => {
-      db.close()
-      resolve()
-    }
+      db.close();
+      resolve();
+    };
     tx.onerror = () => {
-      db.close()
-      reject(tx.error ?? new Error('Cache write failed'))
-    }
-  })
+      db.close();
+      reject(tx.error ?? new Error("Cache write failed"));
+    };
+  });
 }
 
 export async function deleteCachedPagesForKey(cacheKey: string): Promise<void> {
-  const db = await openDb()
+  const db = await openDb();
   return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORE, 'readwrite')
-    const store = tx.objectStore(STORE)
-    const req = store.openCursor()
+    const tx = db.transaction(STORE, "readwrite");
+    const store = tx.objectStore(STORE);
+    const req = store.openCursor();
     req.onsuccess = () => {
-      const cursor = req.result
+      const cursor = req.result;
       if (cursor) {
-        const row = cursor.value as CachedSearchPage
+        const row = cursor.value as CachedSearchPage;
         if (row.cacheKey === cacheKey) {
-          cursor.delete()
+          cursor.delete();
         }
-        cursor.continue()
+        cursor.continue();
       } else {
-        db.close()
-        resolve()
+        db.close();
+        resolve();
       }
-    }
+    };
     req.onerror = () => {
-      db.close()
-      reject(req.error ?? new Error('Cache delete failed'))
-    }
-  })
+      db.close();
+      reject(req.error ?? new Error("Cache delete failed"));
+    };
+  });
 }

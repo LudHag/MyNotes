@@ -1,19 +1,21 @@
 <script setup lang="ts">
-import type { SearchHistoryItem } from '../services/searchHistory'
-import { formatCacheAge } from '../utils/format'
+import type { SearchHistoryItem } from "../services/searchHistory";
+import { formatCacheAge } from "../utils/format";
 
 defineProps<{
-  items: SearchHistoryItem[]
-  disabled?: boolean
-}>()
+  items: SearchHistoryItem[];
+  disabled?: boolean;
+}>();
 
 const emit = defineEmits<{
-  select: [item: SearchHistoryItem]
-  remove: [id: string]
-}>()
+  select: [item: SearchHistoryItem];
+  remove: [id: string];
+}>();
 
-function contentLabel(contentType: SearchHistoryItem['form']['contentType']): string {
-  return contentType === 'PODCASTEPISODE' ? 'Episodes' : 'Podcasts'
+function contentLabel(
+  contentType: SearchHistoryItem["form"]["contentType"],
+): string {
+  return contentType === "PODCASTEPISODE" ? "Episodes" : "Podcasts";
 }
 </script>
 
@@ -31,7 +33,8 @@ function contentLabel(contentType: SearchHistoryItem['form']['contentType']): st
         >
           <span class="history-term">{{ item.form.term }}</span>
           <span class="history-sub">
-            {{ contentLabel(item.form.contentType) }} · {{ formatCacheAge(item.searchedAt) }}
+            {{ contentLabel(item.form.contentType) }} ·
+            {{ formatCacheAge(item.searchedAt) }}
           </span>
         </button>
         <button

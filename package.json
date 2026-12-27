@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "vue-tsc -b && vite build",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "format": "prettier --write --list-different \"**/*.{ts,vue,md,json,scss}\" --ignore-path .prettierignore",
+    "format:check": "prettier --check \"**/*.{ts,vue,md,json,scss}\" --ignore-path .prettierignore"
   },
   "dependencies": {
     "vue": "^3.5.48"
@@ -19,6 +21,7 @@
     "@vue/tsconfig": "^0.9.1",
     "fake-indexeddb": "^6.2.9",
     "jsdom": "^31.3.0",
+    "prettier": "^3.10.3",
     "typescript": "~6.0.3",
     "vite": "^8.4.5",
     "vitest": "^5.1.2",

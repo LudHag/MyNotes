@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { isSpamShowName, type BlockedShow } from '../services/blockedShows'
+import { isSpamShowName, type BlockedShow } from "../services/blockedShows";
 
 defineProps<{
-  shows: BlockedShow[]
-}>()
+  shows: BlockedShow[];
+}>();
 
 const emit = defineEmits<{
-  unblock: [uuid: string]
-}>()
+  unblock: [uuid: string];
+}>();
 </script>
 
 <template>
